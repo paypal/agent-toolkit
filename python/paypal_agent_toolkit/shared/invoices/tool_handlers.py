@@ -88,7 +88,8 @@ def delete_recurring_series(client, params: dict):
 def list_invoices(client, params: dict):
 
     validated = ListInvoicesParameters(**params)
-    invoice_uri = f"/v2/invoicing/invoices?page_size={validated.page_size or 10}&page={validated.page or 1}&total_required={validated.total_required or 'true'}"
+    total_required = True if validated.total_required is None else validated.total_required
+    invoice_uri = f"/v2/invoicing/invoices?page_size={validated.page_size or 10}&page={validated.page or 1}&total_required={str(total_required).lower()}"
     response = client.get(uri=invoice_uri)
 
     return json.dumps(response)
