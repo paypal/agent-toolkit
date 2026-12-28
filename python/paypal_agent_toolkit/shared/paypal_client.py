@@ -1,4 +1,7 @@
 import json
+import math
+from threading import Lock
+from time import monotonic as _monotonic
 from typing import Optional
 import requests
 
@@ -17,12 +20,22 @@ class PayPalClient:
         self.context = context
         self.sandbox = context.sandbox
         self.base_url = SANDBOX_BASE_URL if self.sandbox  else LIVE_BASE_URL
+        self._token_lock = Lock()
+        self._cached_token = None
     
 
 
     def log_request_exception(self, e: requests.exceptions.RequestException, url: Optional[str] = None):
         response = getattr(e, 'response', None)
         if response is not None:
+            # A rejected token must not be reused. Do not replay the failed
+            # request: a mutating operation may have an ambiguous outcome.
+            request = getattr(e, 'request', None)
+            authorization = request.headers.get("Authorization", "") if request is not None else ""
+            if response.status_code == 401 and authorization.startswith("Bearer "):
+                with self._token_lock:
+                    if self._cached_token and authorization == f"Bearer {self._cached_token[1]}":
+                        self._cached_token = None
             try:
                 logging.error("PayPal Error Response: %s", json.dumps(response.json(), indent=2))
             except ValueError:
@@ -43,6 +56,31 @@ class PayPalClient:
         return headers
 
     def get_access_token(self):
+        # Scope the cache to this client and its current credentials/environment.
+        # Serialize refreshes so concurrent tool calls do not stampede OAuth.
+        key = (self.base_url, self.client_id, self.secret)
+        with self._token_lock:
+            now = _monotonic()
+            if self._cached_token:
+                cached_key, token, deadline = self._cached_token
+                if cached_key == key and now < deadline:
+                    return token
+            self._cached_token = None
+            token_data = self._request_access_token()
+            token = token_data["access_token"]
+            lifetime = token_data.get("expires_in")
+            # Without a known positive lifetime, preserve the previous
+            # fetch-on-each-call behavior. Refresh 30 seconds before expiry.
+            if type(lifetime) in (int, float):
+                try:
+                    deadline = now + float(lifetime) - 30
+                except OverflowError:
+                    deadline = now
+                if math.isfinite(deadline) and deadline > _monotonic():
+                    self._cached_token = (key, token, deadline)
+            return token
+
+    def _request_access_token(self):
         token_url = f"{self.base_url}/v1/oauth2/token"
         try:
             response = requests.post(
@@ -63,7 +101,7 @@ class PayPalClient:
         if "access_token" not in token_data:
             raise ValueError("Access token not found in PayPal response")
 
-        return token_data["access_token"]
+        return token_data
 
     def post(self, uri, payload):
        
