@@ -49,7 +49,8 @@ class PayPalClient:
                 token_url,
                 headers={"Accept": "application/json"},
                 data={"grant_type": "client_credentials"},
-                auth=(self.client_id, self.secret)
+                auth=(self.client_id, self.secret),
+                timeout=self.context.request_timeout
             )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
@@ -72,7 +73,7 @@ class PayPalClient:
         logRequestPayload(payload, url, headers)
 
         try:
-            response = requests.post(url, headers=headers, json=payload)
+            response = requests.post(url, headers=headers, json=payload, timeout=self.context.request_timeout)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             self.log_request_exception(e, url)
@@ -100,7 +101,7 @@ class PayPalClient:
         logRequestPayload( None, url, headers)
 
         try:
-            response = requests.get(url, headers=headers)
+            response = requests.get(url, headers=headers, timeout=self.context.request_timeout)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             self.log_request_exception(e, url)
@@ -126,7 +127,7 @@ class PayPalClient:
         logRequestPayload(payload, url, request_headers)
 
         try:
-            response = requests.put(url, headers=request_headers, json=payload)
+            response = requests.put(url, headers=request_headers, json=payload, timeout=self.context.request_timeout)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             self.log_request_exception(e, url)
@@ -153,7 +154,7 @@ class PayPalClient:
         logRequestPayload(None, url, headers)
 
         try:
-            response = requests.delete(url, headers=headers)
+            response = requests.delete(url, headers=headers, timeout=self.context.request_timeout)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
             self.log_request_exception(e, url)

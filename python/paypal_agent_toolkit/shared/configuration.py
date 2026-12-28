@@ -1,3 +1,4 @@
+import math
 from typing import Optional, Dict, Any
 
 class Context:
@@ -14,8 +15,17 @@ class Context:
         request_id: Optional[str] = None,
         tenant_context: Optional[Any] = None,
         source: Optional[str] = None,
+        request_timeout: float = 30.0,
         **kwargs: Any
     ):
+        if (
+            isinstance(request_timeout, bool)
+            or not isinstance(request_timeout, (int, float))
+            or request_timeout <= 0
+            or not math.isfinite(request_timeout)
+        ):
+            raise ValueError("request_timeout must be a positive finite number of seconds")
+        self.request_timeout = request_timeout
         self.merchant_id = merchant_id
         self.sandbox = sandbox or False
         self.access_token = access_token
