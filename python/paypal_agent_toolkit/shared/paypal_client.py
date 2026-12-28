@@ -85,6 +85,9 @@ class PayPalClient:
         try:
             json_response = response.json()
         except ValueError:
+            # A non-empty undecodable response is not a successful empty result.
+            if response.content:
+                raise
             logging.warning("Response body is not valid JSON or empty, Headers: %s", json.dumps(dict(response.headers), indent=2))
             return {}
 
@@ -110,6 +113,9 @@ class PayPalClient:
         try:
             json_response = response.json()
         except ValueError:
+            # A non-empty undecodable response is not a successful empty result.
+            if response.content:
+                raise
             logging.warning("Response body is not valid JSON or empty")
             return {}
 
@@ -139,6 +145,9 @@ class PayPalClient:
         try:
             json_response = response.json()
         except ValueError:
+            # A non-empty undecodable response is not a successful empty result.
+            if response.content:
+                raise
             logging.warning("Response body is not valid JSON or empty, Headers: %s", json.dumps(dict(response.headers), indent=2))
             return {}
 
@@ -166,6 +175,9 @@ class PayPalClient:
         try:
             json_response = response.json()
         except ValueError:
+            # A non-empty undecodable response is not a successful empty result.
+            if response.content:
+                raise
             logging.warning("Response body is not valid JSON or empty, Headers: %s", json.dumps(dict(response.headers), indent=2))
             return {}
 
