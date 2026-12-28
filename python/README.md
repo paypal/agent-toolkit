@@ -106,6 +106,17 @@ configuration = Configuration(
 
 ```
 
+### HTTP request timeouts
+
+The Python client defaults to a 30-second timeout for both connecting and waiting
+for response data, including OAuth token requests. Set a different positive,
+finite number of seconds with `Context(sandbox=True, request_timeout=15)`.
+
+This is a Requests connect/read timeout, not a total wall-clock deadline. A
+timeout after a payment mutation has been sent does not establish whether it
+succeeded. Check the operation status before retrying; the client does not
+automatically retry a timed-out request.
+
 ### Logging Information
 The toolkit uses Python’s standard logging module to output logs. By default, logs are sent to the console. It is recommended to configure logging to a file to capture any errors or debugging information for easier troubleshooting.
 
