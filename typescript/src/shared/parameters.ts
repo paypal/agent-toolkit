@@ -584,16 +584,10 @@ export const listTransactionsParameters = (context: Context) => z.object({
     "P",
     "S",
     "V"]).optional().default("S"),
-  start_date: z.string().describe('Filters the transactions in the response by a start date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional.').optional()    .default(() => {
-    const now = new Date();
-    now.setDate(now.getDate() - 31); // default to 31 days ago
-    return now.toISOString();
-  }),
-  end_date: z.string().describe('Filters the transactions in the response by an end date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional. The maximum supported range is 31 days.').optional().default(() => {
-    const now = new Date();
-    now.setDate(now.getDate());
-    return now.toISOString();
-  }),
+  // No computed defaults here: they are written into the JSON schema, so every tools/list would return a different tool.
+  // listTransactions() fills in whichever date is missing.
+  start_date: z.string().describe('Filters the transactions in the response by a start date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional. Defaults to 31 days before end_date.').optional(),
+  end_date: z.string().describe('Filters the transactions in the response by an end date and time, in ISO8601 date and time format. Seconds are required. Fractional seconds are optional. The maximum supported range is 31 days. Defaults to 31 days after start_date, or to now when neither date is given.').optional(),
   search_months: z.number().optional().describe('Number of months to search back for a transaction by ID. Default is 12 months.').default(12),
   page_size: z.number().min(1).max(500).default(100).optional(),
   page: z.number().min(1).max(10000).default(1).optional()
